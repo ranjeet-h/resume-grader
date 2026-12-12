@@ -1,30 +1,81 @@
-# Local Resume Matcher
+# Resume Grader
 
-**A local-first research toolkit for testing resume-to-job matching.** Run a small typed-decision model on your machine, compare its rankings with labels and a lexical baseline, and inspect where the method still needs work.
+**A native Mac app for reviewing resumes against a job description.** Drop in a batch of PDFs, inspect the text before it leaves your Mac, and review a five-part score alongside your own notes. You decide which resumes to shortlist.
 
-> **Research software, not a hiring decision system.** Current scores are experimental rubric scores, not calibrated probabilities or recommendations. Do not use them to select, reject, or rank real candidates for employment decisions.
+[Build the Mac app](#mac-app) · [Screenshots](#screenshots) · [Use the CLI](#cli) · [Privacy](docs/privacy-and-safety.md)
 
-[Project site](https://ranjeet-h.github.io/resume-grader/) · [Documentation](docs/index.md) · [Quick start](docs/quickstart.md) · [Benchmark methodology](docs/benchmark-methodology.md) · [Privacy and safe use](docs/privacy-and-safety.md)
+![Resume Grader showing seven fictional resumes, a five-part score breakdown and a reviewer’s notes](docs/screenshots/review.png)
 
-## What it does
+*All screenshots use fictional profiles, illustrative scores and example reviewer decisions. They show the interface and do not measure model accuracy.*
 
-- Runs Convai Innovations' `convaiinnovations/laya:typed-decisions` locally through a replaceable TypeScript `CandidateEvaluator` and a Python worker managed by `uv`.
-- Lets users plug in a trusted local model adapter through `SCORING_ADAPTER_MODULE`; MLX, ONNX Runtime, and other model backends can share the same ranking and report pipeline.
-- Uses PyTorch MPS on Apple Silicon when available and falls back to CPU on other machines.
-- Accepts local PDF and UTF-8 TXT files for one job description through `match`.
-- Parses PDF text locally, chunks long resumes to fit the model context, and exports anonymous candidate IDs, ranked scores, runtime metadata, and reports.
-- Provides benchmark adapters, human-label comparisons where available, a BM25 baseline, and a 10-call zero-cost local preflight for large runs.
+## How it works
 
-No hosted inference provider is configured. The first inference downloads the pinned model checkpoint from Hugging Face. Resume text and job descriptions are not sent to a hosted inference API. See [privacy and safe use](docs/privacy-and-safety.md) for local storage behavior and redaction limits.
+- **Read locally.** PDFKit extracts embedded text. Apple Vision reads scanned pages. Switch between the original and the text prepared for grading and check for missed personal details.
+- **Grade one at a time.** Each uncached resume goes to [Perplexity Decider v1.3 Free](https://openrouter.ai/perplexity/pplx-decider-v1.3:free) through OpenRouter in one request with the job description. The app saves completed scores and stops on a provider error.
+- **Review the evidence.** The 0–100 score combines skills, experience, seniority, domain and must-have requirements. Search by filename or notes, filter by your review status, and export all results, the current view or your shortlist.
 
-## Quick start
+> [!IMPORTANT]
+> This is an experimental rubric for human review. A score is not a probability of success. Do not use it to make employment decisions. Redaction can miss identifying details. Review the [privacy guide](docs/privacy-and-safety.md) before using any real data.
 
-Requirements: Node.js 22+, pnpm 10, Python 3.12, and [`uv`](https://docs.astral.sh/uv/). Apple Silicon is preferred for MPS; CPU inference is supported but slower.
+## Screenshots
+
+Click any screenshot to view it at full size.
+
+| Set up a role and drop in files | Review results while the queue runs |
+| --- | --- |
+| [![Job description and multi-file drop area](docs/screenshots/setup.png)](docs/screenshots/setup.png) | [![Three files graded, one processing and the rest waiting](docs/screenshots/queue.png)](docs/screenshots/queue.png) |
+
+### Check what you send
+
+The **Original** and **Grading text** tabs show the same fictional PDF. In this example the name, email and phone number are masked. Opening either preview makes no API call.
+
+| Original PDF | Grading text |
+| --- | --- |
+| [![Synthetic PDF with example contact fields](docs/screenshots/original.png)](docs/screenshots/original.png) | [![Extracted text with redacted name, email and phone](docs/screenshots/grading-text.png)](docs/screenshots/grading-text.png) |
+
+<details>
+<summary><strong>Review filters, notes and shortlist</strong></summary>
+
+| Unreviewed | Shortlisted |
+| --- | --- |
+| [![Unreviewed files](docs/screenshots/unreviewed.png)](docs/screenshots/unreviewed.png) | [![Shortlist and reviewer notes](docs/screenshots/shortlist.png)](docs/screenshots/shortlist.png) |
+| **On hold** | **Pass** |
+| [![Files marked on hold](docs/screenshots/hold.png)](docs/screenshots/hold.png) | [![Files marked pass](docs/screenshots/pass.png)](docs/screenshots/pass.png) |
+
+</details>
+
+<details>
+<summary><strong>Job editor and OpenRouter settings</strong></summary>
+
+| Edit the job | Manage the Keychain entry |
+| --- | --- |
+| [![Job title and requirements editor](docs/screenshots/job.png)](docs/screenshots/job.png) | [![OpenRouter settings with an empty secure input](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+
+</details>
+
+## Mac app
+
+On macOS 14 or later with Xcode Command Line Tools, Node 22+ and pnpm 10, build and launch the app with the following commands.
 
 ```bash
 pnpm install --frozen-lockfile
-uv sync --project python --locked
+pnpm mac:build
+open "dist/Resume Grader.app"
 ```
+
+1. In **Settings**, paste an OpenRouter key and save it to macOS Keychain. You can replace or remove it here. The app does not read the CLI’s project key.
+2. Enter a role and job description, then drop multiple PDF or UTF-8 TXT files into the window. **Preview → Grading text** shows the normalized resume text locally. Check scans and redaction before sending.
+3. Choose **Grade this file** or **Grade all**. The latter covers every pending file in the workspace, including files hidden by search or filters. Each uncached resume uses one OpenRouter request with the role and job. Pause waits for the current request. After a rate limit, wait for the limit to reset and grade the remaining files manually.
+4. Open the original document, review the five dimensions, record private notes and choose **Shortlist**, **On hold** or **Pass** yourself. Click the selected status again to clear it. Search filenames and notes or sort by score.
+5. **Export CSV** saves all rows, the shortlist or the current view. Exports include private filenames and notes. **New review** clears this workspace after confirmation. Export first to keep a copy.
+
+Only one review is saved at a time. Job edits reset scores and decisions. The app bundles its grading code. You can copy the built app to ~/Applications. Keep the Node installation and source documents in place. Rebuild if the Node path changes. Run `pnpm mac:test` for the offline queue and export checks.
+
+The app uses PDFKit and Apple Vision OCR. Contact redaction can miss personal details. Review [privacy and safe use](docs/privacy-and-safety.md) before grading.
+
+## CLI
+
+The CLI reads `OPENROUTER_API_KEY` from your environment or project `.env`. It does not access the app’s Keychain entry. The CLI reads embedded PDF text or TXT. Use the Mac app for scans.
 
 Prepare a folder of `.pdf` or `.txt` resumes and a job JSON file, then validate inputs without loading the model:
 
@@ -43,9 +94,11 @@ pnpm exec tsx src/cli.ts match \
   --resumes /absolute/path/to/resumes
 ```
 
-The command evaluates all discovered resumes by default. Add `--limit 10 --seed 42` for a reproducible sample. See the [quick-start guide](docs/quickstart.md) for input rules, output files, model download behavior, and benchmark commands.
+The command evaluates all discovered resumes by default. Add `--limit 10 --seed 42` for a reproducible sample. See the [quick-start guide](docs/quickstart.md) for input rules, output files, network behavior, and benchmark commands.
 
-## Current evidence
+## Historical benchmark (retired scorer)
+
+These figures do not evaluate Decider.
 
 The local run on the Vanetik/Kogan sample scored 30 resumes against five vacancies. Against mean human vacancy ranks, Laya reached 53.2% pairwise agreement; BM25 reached 58.2%. This dataset ranks vacancies for each resume, rather than candidates for one job, so it does not validate the intended candidate-ranking workflow. The observed results show no consistent Laya advantage over the baseline.
 
@@ -63,10 +116,10 @@ pnpm lint
 pnpm test
 ```
 
-These checks do not download model weights or validate matching quality. The local smoke check exercises actual inference:
+These checks do not send model requests, download model weights, or validate matching quality. The synthetic smoke command exercises actual inference and sends its fixture to the configured provider:
 
 ```bash
-pnpm exec tsx src/cli.ts laya:smoke --count 10
+pnpm exec tsx src/cli.ts scoring:smoke --count 1
 ```
 
 ## Project docs
@@ -76,7 +129,6 @@ pnpm exec tsx src/cli.ts laya:smoke --count 10
 - [Privacy and safe use](docs/privacy-and-safety.md)
 - [Benchmark methodology](docs/benchmark-methodology.md)
 - [Provider architecture](docs/providers.md)
-- [Custom local model adapter template](examples/evaluator-plugin.mjs)
 - [Model and data licenses](docs/model-and-data-licenses.md)
 - [Implementation and historical results](IMPLEMENTATION.md)
 - [Original PoC plan](laya-resume-matching-poc-implementation.md)
