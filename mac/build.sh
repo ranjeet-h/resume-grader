@@ -3,6 +3,10 @@ set -eu
 cd "$(dirname "$0")/.."
 app="$PWD/dist/Resume Grader.app"
 contents="$app/Contents"
+# Build a fresh bundle so portable dependencies never leak into a local build.
+if [[ -d "$contents" ]]; then
+  rm -f "$contents/MacOS/node"
+fi
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cat > "$contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

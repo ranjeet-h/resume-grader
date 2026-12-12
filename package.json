@@ -32,7 +32,8 @@
     "lint": "biome check src tests",
     "format": "biome format --write src tests",
     "mac:build": "pnpm build && bash mac/build.sh",
-    "mac:test": "mkdir -p dist && swiftc -parse-as-library mac/Reading.swift mac/Review.swift mac/Keys.swift mac/Tests/Queue.swift -o dist/queue-checks && dist/queue-checks"
+    "mac:test": "mkdir -p dist && swiftc -parse-as-library mac/Reading.swift mac/Review.swift mac/Keys.swift mac/Tests/Queue.swift -o dist/queue-checks && dist/queue-checks",
+    "mac:package": "pnpm mac:build && bash mac/package.sh"
   },
   "dependencies": {
     "commander": "^15.0.0",

@@ -2,7 +2,9 @@
 
 **A native Mac app for reviewing resumes against a job description.** Drop in a batch of PDFs, inspect the text before it leaves your Mac, and review a five-part score alongside your own notes. You decide which resumes to shortlist.
 
-[Build the Mac app](#mac-app) · [Screenshots](#screenshots) · [Use the CLI](#cli) · [Privacy](docs/privacy-and-safety.md)
+[**Download for Mac · Apple Silicon (ZIP, 39 MB)**](https://raw.githubusercontent.com/ranjeet-h/resume-grader/master/Resume-Grader-macOS-arm64.zip)
+
+[Install](#mac-app) · [Build from source](#build-from-source) · [Screenshots](#screenshots) · [Use the CLI](#cli) · [Privacy](docs/privacy-and-safety.md)
 
 ![Resume Grader showing seven fictional resumes, a five-part score breakdown and a reviewer’s notes](docs/screenshots/review.png)
 
@@ -33,8 +35,7 @@ The **Original** and **Grading text** tabs show the same fictional PDF. In this 
 | --- | --- |
 | [![Synthetic PDF with example contact fields](docs/screenshots/original.png)](docs/screenshots/original.png) | [![Extracted text with redacted name, email and phone](docs/screenshots/grading-text.png)](docs/screenshots/grading-text.png) |
 
-<details>
-<summary><strong>Review filters, notes and shortlist</strong></summary>
+### Review filters, notes and shortlist
 
 | Unreviewed | Shortlisted |
 | --- | --- |
@@ -42,26 +43,23 @@ The **Original** and **Grading text** tabs show the same fictional PDF. In this 
 | **On hold** | **Pass** |
 | [![Files marked on hold](docs/screenshots/hold.png)](docs/screenshots/hold.png) | [![Files marked pass](docs/screenshots/pass.png)](docs/screenshots/pass.png) |
 
-</details>
-
-<details>
-<summary><strong>Job editor and OpenRouter settings</strong></summary>
+### Job editor and OpenRouter settings
 
 | Edit the job | Manage the Keychain entry |
 | --- | --- |
 | [![Job title and requirements editor](docs/screenshots/job.png)](docs/screenshots/job.png) | [![OpenRouter settings with an empty secure input](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 
-</details>
-
 ## Mac app
 
-On macOS 14 or later with Xcode Command Line Tools, Node 22+ and pnpm 10, build and launch the app with the following commands.
+### Install the built app
 
-```bash
-pnpm install --frozen-lockfile
-pnpm mac:build
-open "dist/Resume Grader.app"
-```
+[Download Resume Grader for Apple Silicon](https://raw.githubusercontent.com/ranjeet-h/resume-grader/master/Resume-Grader-macOS-arm64.zip) on a Mac with an M-series chip running macOS 14 or later. Unzip the archive and drag **Resume Grader.app** into Applications. The ZIP includes the Node runtime. You need your own OpenRouter key for grading.
+
+The app is ad-hoc signed and has not been notarized by Apple. macOS may block a downloaded copy. If you prefer, [build from source](#build-from-source).
+
+Verify the [root ZIP](Resume-Grader-macOS-arm64.zip) with `shasum -a 256 Resume-Grader-macOS-arm64.zip`. The expected SHA-256 is `1dcf4db8e19c58bdef488c0d9fca881183db6c59656ccd8aa6b1e93cb7c2f17f`.
+
+### Start a review
 
 1. In **Settings**, paste an OpenRouter key and save it to macOS Keychain. You can replace or remove it here. The app does not read the CLI’s project key.
 2. Enter a role and job description, then drop multiple PDF or UTF-8 TXT files into the window. **Preview → Grading text** shows the normalized resume text locally. Check scans and redaction before sending.
@@ -69,9 +67,21 @@ open "dist/Resume Grader.app"
 4. Open the original document, review the five dimensions, record private notes and choose **Shortlist**, **On hold** or **Pass** yourself. Click the selected status again to clear it. Search filenames and notes or sort by score.
 5. **Export CSV** saves all rows, the shortlist or the current view. Exports include private filenames and notes. **New review** clears this workspace after confirmation. Export first to keep a copy.
 
-Only one review is saved at a time. Job edits reset scores and decisions. The app bundles its grading code. You can copy the built app to ~/Applications. Keep the Node installation and source documents in place. Rebuild if the Node path changes. Run `pnpm mac:test` for the offline queue and export checks.
+Only one review is saved at a time. Job edits reset scores and decisions. Keep the original documents in place so the app can reopen them.
 
 The app uses PDFKit and Apple Vision OCR. Contact redaction can miss personal details. Review [privacy and safe use](docs/privacy-and-safety.md) before grading.
+
+## Build from source
+
+On macOS 14 or later with Xcode Command Line Tools, Node 22+ and pnpm 10, run these commands in the cloned repository.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm mac:build
+open "dist/Resume Grader.app"
+```
+
+The development build uses your installed Node executable. Rebuild it if that path changes. Run `pnpm mac:test` for offline queue and export checks. On Apple Silicon, `pnpm mac:package` downloads and verifies a pinned Node runtime, builds the portable app and writes the ZIP at the repository root. Update the published checksum when replacing the ZIP.
 
 ## CLI
 

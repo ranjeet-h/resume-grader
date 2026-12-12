@@ -54,8 +54,12 @@ enum Reading {
   }
 
   static func run(arguments: [String], input: Data) throws -> Data {
+    let configuredNode = Bundle.main.infoDictionary?["NodeExecutable"] as? String
+    let bundledNode = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent(
+      "node")
     guard let bridge = Bundle.main.url(forResource: "desktop", withExtension: "cjs"),
-      let node = Bundle.main.infoDictionary?["NodeExecutable"] as? String
+      let node = configuredNode ?? bundledNode?.path,
+      FileManager.default.isExecutableFile(atPath: node)
     else {
       throw Problem(error: "Rebuild Resume Grader from the project folder.")
     }
