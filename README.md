@@ -53,11 +53,11 @@ The **Original** and **Grading text** tabs show the same fictional PDF. In this 
 
 ### Install the built app
 
-[Download Resume Grader for Apple Silicon](https://raw.githubusercontent.com/ranjeet-h/resume-grader/master/Resume-Grader-macOS-arm64.zip) on a Mac with an M-series chip running macOS 14 or later. Unzip the archive and drag **Resume Grader.app** into Applications. The ZIP includes the Node runtime. You need your own OpenRouter key for grading.
+[Download Resume Grader for Apple Silicon](https://raw.githubusercontent.com/ranjeet-h/resume-grader/master/Resume-Grader-macOS-arm64.zip) on a Mac with an M-series chip running macOS 14 or later. Unzip the archive and drag **Resume Grader.app** into Applications. The ZIP includes the Node runtime. **No API key is included.** Add [your own OpenRouter key](https://openrouter.ai/settings/keys) in Settings to grade resumes.
 
 The app is ad-hoc signed and has not been notarized by Apple. macOS may block a downloaded copy. If you prefer, [build from source](#build-from-source).
 
-Verify the [root ZIP](Resume-Grader-macOS-arm64.zip) with `shasum -a 256 Resume-Grader-macOS-arm64.zip`. The expected SHA-256 is `1dcf4db8e19c58bdef488c0d9fca881183db6c59656ccd8aa6b1e93cb7c2f17f`.
+Verify the [root ZIP](Resume-Grader-macOS-arm64.zip) with `shasum -a 256 Resume-Grader-macOS-arm64.zip`. The expected SHA-256 is `f4cfe64a057eff51701554de0b5fb6cf2f3e1858f7f877ea0f1ed9bf36be76b7`.
 
 ### Start a review
 
