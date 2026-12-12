@@ -133,11 +133,11 @@ function rankingMetrics(
     group.push(item);
     groups.set(jobId, group);
   }
-  const layaRows: number[][] = [];
+  const deciderRows: number[][] = [];
   const baselineRows: number[][] = [];
-  const layaPairwise: Array<number | null> = [];
+  const deciderPairwise: Array<number | null> = [];
   const baselinePairwise: Array<number | null> = [];
-  const layaOverlap: Array<number | null> = [];
+  const deciderOverlap: Array<number | null> = [];
   const baselineOverlap: Array<number | null> = [];
   for (const group of groups.values()) {
     // A single labeled candidate cannot measure ranking quality for a job.
@@ -152,17 +152,17 @@ function rankingMetrics(
     );
     const baselineById = new Map(bm25.map((entry) => [entry.id, entry.score]));
     const actual = group.map((entry) => entry.pair.label.composite ?? 0);
-    const layaScores = group.map((entry) => modelScore(entry));
+    const deciderScores = group.map((entry) => modelScore(entry));
     const baselineScores = group.map(
       (entry) => baselineById.get(entry.pair.input.candidate.id) ?? 0,
     );
-    layaRows.push(rankedRelevances(group, (entry) => modelScore(entry)));
+    deciderRows.push(rankedRelevances(group, (entry) => modelScore(entry)));
     baselineRows.push(
       rankedRelevances(group, (entry) => baselineById.get(entry.pair.input.candidate.id) ?? 0),
     );
-    layaPairwise.push(pairwiseOrderingAccuracy(actual, layaScores));
+    deciderPairwise.push(pairwiseOrderingAccuracy(actual, deciderScores));
     baselinePairwise.push(pairwiseOrderingAccuracy(actual, baselineScores));
-    layaOverlap.push(topKOverlap(group, (entry) => modelScore(entry), 10));
+    deciderOverlap.push(topKOverlap(group, (entry) => modelScore(entry), 10));
     baselineOverlap.push(
       topKOverlap(group, (entry) => baselineById.get(entry.pair.input.candidate.id) ?? 0, 10),
     );
@@ -172,7 +172,7 @@ function rankingMetrics(
     jobCount: groups.size,
     rankableJobCount,
     singletonJobCount: groups.size - rankableJobCount,
-    laya: averageRankingMetrics(layaRows, layaPairwise, layaOverlap),
+    decider: averageRankingMetrics(deciderRows, deciderPairwise, deciderOverlap),
     bm25: averageRankingMetrics(baselineRows, baselinePairwise, baselineOverlap),
   };
 }

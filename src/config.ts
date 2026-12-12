@@ -16,50 +16,31 @@ export interface AppConfig {
   cacheDir: string;
   provider: ScoringProviderId;
   model: string;
-  adapterModule?: string;
 }
 
 export function loadConfig(rootDir = process.cwd()): AppConfig {
-  const providerValue = process.env.SCORING_PROVIDER?.trim() || 'laya-local';
-  const adapterModule = process.env.SCORING_ADAPTER_MODULE?.trim();
-  const customModel = process.env.SCORING_MODEL_ID?.trim();
-  if (providerValue !== 'laya-local' && !adapterModule) {
+  const provider = process.env.SCORING_PROVIDER?.trim() || 'openrouter';
+  if (
+    provider !== 'openrouter' ||
+    process.env.SCORING_ADAPTER_MODULE?.trim() ||
+    (process.env.SCORING_MODEL_ID?.trim() &&
+      process.env.SCORING_MODEL_ID.trim() !== DEFAULT_MODEL_ID)
+  ) {
     throw new Error(
-      `SCORING_PROVIDER=${providerValue} requires SCORING_ADAPTER_MODULE to point to a trusted local evaluator module`,
+      'Only OpenRouter Decider is supported. Review your scoring settings before sending data to OpenRouter.',
     );
   }
-  if (providerValue !== 'laya-local' && !customModel) {
-    throw new Error(`SCORING_PROVIDER=${providerValue} requires a stable SCORING_MODEL_ID`);
-  }
-  const model = providerValue === 'laya-local' ? DEFAULT_MODEL_ID : (customModel as string);
+  const model = DEFAULT_MODEL_ID;
   const modelCacheId = createHash('sha256').update(model).digest('hex').slice(0, 16);
-  const cacheDir =
-    providerValue === 'laya-local'
-      ? path.join(rootDir, 'cache', 'laya')
-      : path.join(rootDir, 'cache', 'providers', safePathPart(providerValue), modelCacheId);
-
-  const config: AppConfig = {
+  return {
     rootDir,
+    model,
+    provider,
     rawDir: path.join(rootDir, 'data', 'raw'),
     normalizedDir: path.join(rootDir, 'data', 'normalized'),
     outputDir: path.join(rootDir, 'output'),
-    cacheDir,
-    provider: providerValue,
-    model,
+    cacheDir: path.join(rootDir, 'cache', 'providers', provider, modelCacheId),
   };
-  if (adapterModule) {
-    config.adapterModule = path.resolve(rootDir, adapterModule);
-  }
-  return config;
-}
-
-function safePathPart(value: string): string {
-  return (
-    value
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'custom'
-  );
 }
 
 export async function ensureOutputDirectories(config: AppConfig): Promise<void> {

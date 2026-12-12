@@ -13,10 +13,9 @@ Thanks for helping improve the local matching research toolkit.
 
 ```bash
 pnpm install --frozen-lockfile
-uv sync --project python --locked
 ```
 
-The model download is only needed to run local inference. Unit tests use injected evaluators and do not require the checkpoint.
+Unit tests use synthetic fixtures and mocked provider responses. Use `pnpm mac:build` on macOS to compile the app.
 
 ## Before submitting
 

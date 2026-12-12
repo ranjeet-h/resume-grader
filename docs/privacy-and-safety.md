@@ -13,22 +13,23 @@ Resume text can contain highly sensitive personal information. Before using any 
 
 ## Network behavior
 
-- Resume extraction, normalization, inference, caching, and reporting run locally.
-- Startup may contact Hugging Face Hub to check the pinned snapshot; weights download from Hugging Face on first use. If configured, an optional Hugging Face token may be used for those Hub requests.
-- The current build has no hosted inference provider. It does not send resumes to OpenRouter, OpenCode Zen, Vercel AI Gateway, or another model API.
-- The Python worker removes common model API keys from its child-process environment. Keep any Hugging Face token in a local `.env` file or CLI login; never commit it.
+- Resume extraction, normalization, caching, and reporting run locally. By default, scoring sends normalized, contact-redacted resume text and job descriptions to OpenRouter's Decisions API. The Mac app checks for a Keychain entry at startup. This check makes no network request.
+- The default model is `perplexity/pplx-decider-v1.3:free`. OpenRouter currently lists it as free, but free endpoints can be rate-limited and provider availability, retention, and terms can change. Review OpenRouter's current privacy and terms before sending any data.
+- The Mac app reads scanned pages with Apple Vision on the device. Its optional CSV export includes source filenames, notes, decisions and scores. Store it privately.
 
 ## Redaction is best effort
 
 The normalizer heuristically removes common email addresses, phone numbers, profile URLs, personal fields, and a name-like first line. These patterns can miss names and identifiers or remove job-relevant text. It is not a reliable anonymization system. Review the local workflow and use synthetic or properly consented data for experiments.
 
-The scoring prompt excludes protected characteristics and directs the model to use job-related evidence. That instruction does not prove the model is unbiased or prevent all proxy effects. Audit results across relevant groups before any proposed use, and do not deploy this PoC for employment decisions.
+The typed scoring questions exclude protected characteristics and direct the model to use job-related evidence. That instruction does not prove the model is unbiased or prevent all proxy effects. Audit results across relevant groups before any proposed use, and do not deploy this PoC for employment decisions.
 
 ## Local files and retention
 
+The Mac app saves one review in `~/Library/Application Support/dev.resumegrader.desktop/review.json`. It includes the role, job description, document paths, notes, decisions and numeric scores. Protect this file like the original documents. **New review** clears the saved review without deleting originals or the separate score cache. Desktop scores are cached in the same Application Support folder under `cache/providers/`. **Settings → Remove** deletes the app’s Keychain key and leaves the CLI key unchanged. The app never reads the project .env file.
+
 The tool keeps source files where you put them. It writes:
 
-- evaluation results and model responses under `cache/laya/`;
+- evaluation results and typed provider responses under `cache/providers/`;
 - run logs and reports under `output/`;
 - normalized benchmark data under `data/normalized/`;
 - any downloaded benchmark sources under `data/raw/`.
@@ -37,7 +38,7 @@ These directories are ignored by Git, but that is not encryption or access contr
 
 On Unix-like systems, newly created output/cache/normalized directories and files are owner-only where the filesystem supports POSIX permissions. Existing files and Windows permissions are not hardened by this setting. Do not treat it as an access-control or encryption guarantee.
 
-To remove generated run data after preserving anything you need, delete `cache/laya/`, `output/`, and `data/normalized/`. Remove `data/raw/` separately if you also want to delete downloaded source data. This is permanent file deletion through normal filesystem tools.
+To remove generated run data after preserving anything you need, delete `cache/providers/`, `output/`, and `data/normalized/`. Remove `data/raw/` separately if you also want to delete downloaded source data. This is permanent file deletion through normal filesystem tools.
 
 ## Before publishing artifacts
 

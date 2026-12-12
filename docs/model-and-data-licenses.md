@@ -9,11 +9,9 @@ permalink: /docs/model-and-data-licenses/
 
 The `LICENSE` file applies to original source code and documentation in this repository. It does not sublicense model weights, Python packages, job advertisements, resumes, or benchmark datasets.
 
-## Model checkpoint
+## Scoring models
 
-The selected `convaiinnovations/laya:typed-decisions` checkpoint is downloaded from [the Laya Hugging Face repository](https://huggingface.co/convaiinnovations/laya/tree/main/typed-decisions). The model card identifies the checkpoint as Apache-2.0. Review the license and model card at the pinned revision before redistribution or commercial use. This repository downloads model weights at runtime and does not redistribute them.
-
-The Python `laya` package and all transitive packages have their own licenses. They are installed by `uv` from the locked dependency set; this project does not relicense those packages.
+The default scorer uses `perplexity/pplx-decider-v1.3:free` through [OpenRouter](https://openrouter.ai/perplexity/pplx-decider-v1.3%3Afree). Review OpenRouter's current model and platform terms before use; model availability and pricing can change.
 
 ## Optional datasets
 

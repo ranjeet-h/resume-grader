@@ -43,7 +43,7 @@ function response(): ModelEvaluationResponse {
 }
 
 describe('model response mapping', () => {
-  it('maps Laya typed answers, confidence, and local usage into a composite result', () => {
+  it('maps Decider typed answers, confidence, and local usage into a composite result', () => {
     const result = mapTypedAnswersToResult(
       response(),
       prepareModelInput(input.job, input.candidate),

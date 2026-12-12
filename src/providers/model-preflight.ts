@@ -25,7 +25,7 @@ export function projectModelPreflight(
   expectedModel = DEFAULT_MODEL_ID,
 ): ModelPreflightProjection {
   if (results.length !== REQUIRED_MODEL_PREFLIGHT_SIZE) {
-    throw new Error(`Expected ${REQUIRED_MODEL_PREFLIGHT_SIZE} successful local-model evaluations`);
+    throw new Error(`Expected ${REQUIRED_MODEL_PREFLIGHT_SIZE} successful model evaluations`);
   }
   if (!Number.isInteger(targetCount) || targetCount < REQUIRED_MODEL_PREFLIGHT_SIZE) {
     throw new RangeError('targetCount must be at least ten');
@@ -49,9 +49,7 @@ export function projectModelPreflight(
       !Number.isFinite(usage.costUsd) ||
       usage.costUsd !== 0
     ) {
-      throw new Error(
-        `Evaluation ${index + 1} lacks complete token usage or reports nonzero local cost`,
-      );
+      throw new Error(`Evaluation ${index + 1} lacks complete token usage or reports nonzero cost`);
     }
     inputTokens += usage.inputTokens;
     outputTokens += usage.outputTokens;
@@ -78,6 +76,8 @@ export async function writeModelPreflightReport(input: {
   dataset: string;
   targetCount: number;
   results: readonly CandidateMatchResult[];
+  liveEvaluations?: number;
+  reusedCachedEvaluations?: number;
   failures: ReadonlyArray<{ candidateId: string; errorType: string; message: string }>;
   projection?: ModelPreflightProjection;
   reason?: string;
@@ -92,6 +92,7 @@ export async function writeModelPreflightReport(input: {
   const usage = input.results.map((result) => ({
     candidateId: result.candidateId,
     model: result.model,
+    cached: result.cached,
     inputTokens: result.usage?.inputTokens ?? null,
     outputTokens: result.usage?.outputTokens ?? null,
     costUsd: result.usage?.costUsd ?? null,
@@ -106,6 +107,10 @@ export async function writeModelPreflightReport(input: {
         targetCount: input.targetCount,
         requiredSampleCount: REQUIRED_MODEL_PREFLIGHT_SIZE,
         sampleCountSuccessful: input.results.length,
+        liveEvaluations:
+          input.liveEvaluations ?? input.results.filter((result) => !result.cached).length,
+        reusedCachedEvaluations:
+          input.reusedCachedEvaluations ?? input.results.filter((result) => result.cached).length,
         usage,
         projection: input.projection ?? null,
         failures: input.failures,

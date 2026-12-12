@@ -1,9 +1,7 @@
 export const RUBRIC_VERSION = 'resume-match-v2';
 export const SCORING_CONFIG_VERSION = 'resume-match-weights-v1';
-export const LOCAL_LAYA_MODEL_BASE_ID = 'convaiinnovations/laya:typed-decisions';
-export const LOCAL_LAYA_MODEL_REVISION = '1c5edc17a7acd8701df6fc341c0d179f1c62c982';
-export const LOCAL_LAYA_MODEL_ID = `${LOCAL_LAYA_MODEL_BASE_ID}@${LOCAL_LAYA_MODEL_REVISION}`;
-export const DEFAULT_MODEL_ID = LOCAL_LAYA_MODEL_ID;
+export const OPENROUTER_MODEL_ID = 'perplexity/pplx-decider-v1.3:free';
+export const DEFAULT_MODEL_ID = OPENROUTER_MODEL_ID;
 
 export const SCORE_QUESTION_KEYS = [
   'requiredSkills',

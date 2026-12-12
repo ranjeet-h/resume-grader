@@ -1,6 +1,8 @@
+> Archived local-model experiment. The current [Resume Grader](README.md) sends grading inputs to OpenRouter. The setup below has been retired.
+
 # Laya Resume Matcher: Plan and Results
 
-## Current decision
+## Historical decision
 
 Use the `convaiinnovations/laya:typed-decisions` checkpoint locally through the Laya Python package and PyTorch. The exact Hub revision is pinned to `1c5edc17a7acd8701df6fc341c0d179f1c62c982`; Apple Silicon uses MPS when available and other systems fall back to CPU. The TypeScript scoring provider remains replaceable, while this PoC configures only the local Laya implementation. Resume text is not sent to a hosted model.
 

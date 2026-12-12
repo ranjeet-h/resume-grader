@@ -1,7 +1,5 @@
-import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { Command } from 'commander';
 import { atsRowsToInputs, computeAtsMetrics } from './benchmarks/ats.js';
 import { pairKey, writeBenchmarkReport } from './benchmarks/common.js';
@@ -33,27 +31,23 @@ import { runBatch } from './pipeline/batch-runner.js';
 import { EvaluationCache } from './pipeline/cache.js';
 import { classifyError } from './providers/errors.js';
 import type { CandidateEvaluator } from './providers/evaluator.js';
-import { createCandidateEvaluator } from './providers/factory.js';
 import {
   projectModelPreflight,
   REQUIRED_MODEL_PREFLIGHT_SIZE,
   writeModelPreflightReport,
 } from './providers/model-preflight.js';
+import { createOpenRouterEvaluator } from './providers/openrouter.js';
 import { writeJsonReport } from './reports/json.js';
 import { writeMarkdownReport } from './reports/markdown.js';
 import { writeRankingFiles } from './reports/ranking.js';
 
-const execFileAsync = promisify(execFile);
-
 const config = loadConfig();
 const program = new Command();
-program
-  .name('laya-resume-matcher')
-  .description('CLI for resume and job-description matching evaluation');
+program.name('resume-grader').description('CLI for resume and job-description matching evaluation');
 
 program
-  .command('laya:smoke')
-  .description('Score a small synthetic sample through local Laya')
+  .command('scoring:smoke')
+  .description('Score a small synthetic sample with the configured provider')
   .option('--count <number>', 'number of synthetic evaluations, up to ten', parsePositiveInteger, 1)
   .action(async (options: { count: number }) => {
     if (options.count > REQUIRED_MODEL_PREFLIGHT_SIZE)
@@ -65,7 +59,7 @@ program
       return fixture;
     });
     const run = await executeBatch({
-      dataset: 'synthetic-local-laya-smoke',
+      dataset: `synthetic-${config.provider}-smoke`,
       datasetVersionOrHash: 'synthetic-fixture-v1',
       pairs: fixtures,
       noCache: true,
@@ -80,6 +74,7 @@ program
       JSON.stringify(
         {
           model: run.manifest.model,
+          provider: config.provider,
           evaluations: run.results.length,
           failed: run.failures.length,
           usage,
@@ -107,7 +102,7 @@ program
   )
   .option('--seed <number>', 'seed used when --limit selects a sample', parseInteger, 42)
   .option('--dry-run', 'extract and validate inputs without loading or running the model')
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(
     async (options: {
       job: string;
@@ -186,7 +181,7 @@ program
           selectedCandidates: selected.length,
           successfulCandidates: run.results.length,
           failedCandidates: run.failures.length,
-          scoreScale: 'Laya rubric score 0-100; not a calibrated probability',
+          scoreScale: 'Decider rubric score 0-100; not a calibrated probability',
           selectedJob: { id: job.id, title: job.title ?? null },
           rankingCsv: path.relative(config.rootDir, rankings.csvPath),
         },
@@ -203,7 +198,7 @@ program
         knownLimitations: [
           'This model and score aggregation are experimental and have not been validated for employment decisions.',
           'Scores are rubric scores, not calibrated match probabilities or hiring recommendations.',
-          'Resume text is processed locally and redaction uses heuristics; inspect the privacy documentation before using real candidate data.',
+          'Resume text is normalized and contact-redacted locally, then sent to the selected scoring provider; redaction uses heuristics and is not anonymization.',
           'PDF extraction reads embedded text only; scanned PDFs require OCR outside this tool.',
           'Every result requires human review. Do not automatically reject, rank out, or select candidates using this output.',
         ],
@@ -213,7 +208,6 @@ program
           {
             runId: run.runId,
             model: run.manifest.model,
-            device: run.results[0]?.providerMetadata?.['device'] ?? null,
             scored: run.results.length,
             failed: run.failures.length,
             scoreScale: '0-100 rubric score, not a probability',
@@ -261,33 +255,6 @@ program
         2,
       ),
     );
-  });
-
-program
-  .command('data:vanetik')
-  .description('Normalize the downloaded public Vanetik/Kogan human-ranking dataset')
-  .action(async () => {
-    await ensureOutputDirectories(config);
-    const source = path.join(config.rawDir, 'vanetik-vacancy-resume');
-    const output = path.join(config.normalizedDir, 'vanetik.json');
-    const script = path.resolve('python/prepare_vanetik.py');
-    const { stdout } = await execFileAsync(
-      'uv',
-      [
-        'run',
-        '--project',
-        'python',
-        '--locked',
-        'python',
-        script,
-        '--source',
-        source,
-        '--output',
-        output,
-      ],
-      { cwd: process.cwd(), maxBuffer: 1024 * 1024 },
-    );
-    process.stdout.write(stdout);
   });
 
 program
@@ -362,11 +329,11 @@ program
 program
   .command('benchmark:gold')
   .description(
-    'Run Laya and deterministic baseline metrics on the Role Radar human-reviewed gold set',
+    'Run Decider and deterministic baseline metrics on the Role Radar human-reviewed gold set',
   )
   .option('--limit <number>', 'maximum human-reviewed pairs to score', parsePositiveInteger, 10)
   .option('--seed <number>', 'sampling seed', parseInteger, 42)
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(async (options: { limit: number; seed: number; cache?: boolean }) => {
     const data = await loadRoleRadarDataset(config.rawDir);
     const joined = joinRoleRadarLabels(data, data.goldLabels);
@@ -408,7 +375,7 @@ program
       knownLimitations: [
         `Scores measure agreement with ${joined.pairs.length} resolved human-reviewed pairs, not hiring outcomes.`,
         'The gold set spans multiple jobs; ranking metrics exclude jobs with only one labeled candidate.',
-        'Role Radar composite labels include location, while the Laya composite does not; composite errors are not a like-for-like rubric comparison.',
+        'Role Radar composite labels include location, while the Decider composite does not; composite errors are not a like-for-like rubric comparison.',
         'No rubric tuning is performed from these results.',
         'Any unresolved or malformed source rows are counted in the report and are not silently benchmarked.',
       ],
@@ -418,10 +385,8 @@ program
 
 program
   .command('benchmark:vanetik')
-  .description(
-    'Score the 30 human-ranked resumes against the five public vacancies with local Laya',
-  )
-  .option('--no-cache', 'bypass the local model-result cache')
+  .description('Score the 30 human-ranked resumes against the five public vacancies with Decider')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(async (options: { cache?: boolean }) => {
     const dataset = await loadVanetikDataset(path.join(config.normalizedDir, 'vanetik.json'));
     const pairs = toVanetikPairs(dataset);
@@ -445,7 +410,7 @@ program
         'This is a small 30-resume, five-software-vacancy sample, and its ordinal labels are not calibrated match probabilities or percentages.',
         `${dataset.nonStrictRankingRows.length} human annotation rows contain tied or repeated rank positions; ties receive half credit in pairwise metrics.`,
         'Inter-annotator agreement is reported because the human reference labels are not perfectly consistent.',
-        'Laya scores are rubric scores for human review and must not be used to automatically hire or reject candidates.',
+        'Decider scores are rubric scores for human review and must not be used to automatically hire or reject candidates.',
         `The source dataset is published under ${dataset.sourceLicense}; retain its attribution and license terms.`,
       ],
     });
@@ -474,7 +439,7 @@ program
   .description('Run a deterministic stratified Role Radar labeled-pair benchmark')
   .option('--limit <number>', 'maximum labeled pairs', parsePositiveInteger, 1000)
   .option('--seed <number>', 'sampling seed', parseInteger, 42)
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(async (options: { limit: number; seed: number; cache?: boolean }) => {
     const data = await loadRoleRadarDataset(config.rawDir);
     const joined = joinRoleRadarLabels(data, data.phase3Labels);
@@ -512,7 +477,7 @@ program
   .description('Score a deterministic sample of ATS Score validation pairs')
   .option('--limit <number>', 'maximum validation rows', parsePositiveInteger, 500)
   .option('--seed <number>', 'sampling seed', parseInteger, 42)
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(async (options: { limit: number; seed: number; cache?: boolean }) => {
     const dataset = await loadAtsValidationDataset(config.rawDir);
     const sampled = stableSeededSample(dataset.rows, options.limit, options.seed);
@@ -549,7 +514,7 @@ program
   .description('Rank Role Radar profiles against one selected job')
   .option('--job-id <id>', 'job ID; defaults to the job with the most phase3 labels')
   .option('--limit <number>', 'maximum number of profiles', parsePositiveInteger, 640)
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(async (options: { jobId?: string; limit: number; cache?: boolean }) => {
     const data = await loadRoleRadarDataset(config.rawDir);
     const defaultJob = selectDefaultBenchmarkJob(data);
@@ -597,7 +562,7 @@ program
   .option('--seed <number>', 'sampling seed', parseInteger, 42)
   .option('--pdf-count <number>', 'maximum matched PDFs to parse', parseNonnegativeInteger, 100)
   .option('--job-file <path>', 'job JSON file; defaults to the committed throughput fixture')
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(
     async (options: {
       limit: number;
@@ -616,7 +581,7 @@ program
       }
       if (guardedFullRun && options.cache === false) {
         throw new Error(
-          '--no-cache cannot be used for a 500+ resume run because it would repeat the ten local-model preflight evaluations.',
+          '--no-cache cannot be used for a 500+ resume run because it would repeat the ten model preflight evaluations.',
         );
       }
       const pdfMap = await findKagglePdfFiles(dataset.pdfRoot);
@@ -702,7 +667,7 @@ program
               }
             : null,
           pdfExamples: pdfResults.slice(0, 20),
-          layaSuccessRate:
+          deciderSuccessRate:
             run.manifest.candidateCount > 0
               ? run.manifest.successfulCount / run.manifest.candidateCount
               : null,
@@ -737,7 +702,7 @@ program
   )
   .option('--seed <number>', 'sampling seed', parseInteger, 42)
   .option('--job-file <path>', 'job JSON file; defaults to the Synechron full-stack fixture')
-  .option('--no-cache', 'bypass the local model-result cache')
+  .option('--no-cache', 'bypass cached scoring results')
   .action(async (options: { limit: number; seed: number; jobFile?: string; cache?: boolean }) => {
     if (options.limit > 10) throw new RangeError('PDF sample is limited to ten resumes');
     const pdfRoot = path.join(config.rawDir, 'kaggle-resumes', 'data');
@@ -813,8 +778,6 @@ program
                 mustHaves: result.dimensions.mustHaves.probability,
               },
               confidence: result.aggregateConfidence ?? null,
-              truncation: result.providerMetadata?.['truncation'] ?? null,
-              chunking: result.providerMetadata?.['chunking'] ?? null,
               inputTokens: result.usage?.inputTokens ?? null,
               latencyMs: result.latencyMs,
             },
@@ -849,7 +812,7 @@ program
     );
     const reportPaths = await writeBenchmarkReport({
       outputRoot: config.outputDir,
-      title: 'Laya Full-Stack Match on Ten PDF Resumes',
+      title: 'Decider Full-Stack Match on Ten PDF Resumes',
       run,
       datasetDescription: `Seed ${options.seed}; up to ten public Kaggle PDF resume examples matched to a paraphrased Synechron full-stack job posting. Dataset categories are selection metadata, not match labels.`,
       metrics: {
@@ -865,7 +828,7 @@ program
         'This is a local technical and qualitative check, not a labeled accuracy benchmark; no ground-truth fit judgments exist for these PDF/JD pairs.',
         'The dataset category describes the resume example and is not a resume-to-job relevance label.',
         'Resume examples were scraped from a public resume-example site; the source identifies the Kaggle dataset as CC0. Outputs include IDs and scores, not resume text or names.',
-        'The full extracted resume is scored in overlapping windows. Per-window probability distributions are combined by a token-coverage-weighted mean; this experimental aggregation has not been calibrated against resume/JD labels.',
+        'OpenRouter receives the full normalized resume text in a single request.',
       ],
     });
     console.log(
@@ -874,7 +837,6 @@ program
           runId: run.runId,
           scored: run.results.length,
           failed: run.failures.length,
-          device: run.results[0]?.providerMetadata?.['device'] ?? null,
           categorySummary,
           perResume,
           reports: reportPaths,
@@ -887,7 +849,7 @@ program
 
 program
   .command('benchmark:stability')
-  .description('Repeat Laya scoring on a fixed Role Radar sample with cache bypassed')
+  .description('Repeat Decider scoring on a fixed Role Radar sample with cache bypassed')
   .option('--pairs <number>', 'number of fixed pairs', parsePositiveInteger, 50)
   .option('--runs <number>', 'number of repeated runs', parsePositiveInteger, 3)
   .action(async (options: { pairs: number; runs: number }) => {
@@ -949,7 +911,7 @@ program
     };
     await writeJsonReport(reportDir, stability);
     await writeMarkdownReport(reportDir, {
-      title: 'Laya Stability Benchmark',
+      title: 'Decider Stability Benchmark',
       sections: [{ heading: 'Results', content: codeBlock(stability) }],
     });
     console.log(JSON.stringify({ stability, reportDir }, null, 2));
@@ -974,7 +936,7 @@ type ExecuteBatchInput = {
 
 async function executeBatch(input: ExecuteBatchInput): Promise<BatchRunResult> {
   await ensureOutputDirectories(config);
-  const evaluator = await createCandidateEvaluator(config);
+  const evaluator = createOpenRouterEvaluator(config);
   try {
     return await executeBatchWithEvaluator(input, evaluator);
   } finally {
@@ -1005,7 +967,8 @@ async function executeBatchWithEvaluator(
       pairs: samplePairs,
       evaluator,
       outputRoot: config.outputDir,
-      noCache: true,
+      cache,
+      noCache: false,
       concurrency: 1,
       maxRetries: 0,
       stopOnFailure: true,
@@ -1026,7 +989,7 @@ async function executeBatchWithEvaluator(
         );
       } catch (error) {
         reason =
-          error instanceof Error ? error.message : 'Local model usage could not be verified.';
+          error instanceof Error ? error.message : 'Scoring provider usage could not be verified.';
       }
     }
     preflightReportPath = await writeModelPreflightReport({
@@ -1036,6 +999,8 @@ async function executeBatchWithEvaluator(
       dataset: input.dataset,
       targetCount: input.pairs.length,
       results: preflightRun.results,
+      liveEvaluations: preflightRun.results.filter((result) => !result.cached).length,
+      reusedCachedEvaluations: preflightRun.results.filter((result) => result.cached).length,
       failures: preflightRun.failures,
       ...(preflightProjection === undefined ? {} : { projection: preflightProjection }),
       ...(reason === undefined ? {} : { reason }),
@@ -1087,16 +1052,18 @@ async function executeBatchWithEvaluator(
   });
   if (preflightRun && preflightProjection && preflightReportPath) {
     run.manifest.liveRequestCount += preflightRun.manifest.liveRequestCount;
-    run.manifest.cachedCount = Math.max(0, run.manifest.cachedCount - preflightRun.results.length);
+    const freshPreflightCount = preflightRun.results.filter((result) => !result.cached).length;
+    run.manifest.cachedCount = Math.max(0, run.manifest.cachedCount - freshPreflightCount);
     run.manifest.elapsedMs += preflightRun.manifest.elapsedMs;
     run.manifest.providerReportedCostUsd =
-      (run.manifest.providerReportedCostUsd ?? 0) + preflightProjection.observedCostUsd;
+      (run.manifest.providerReportedCostUsd ?? 0) +
+      (preflightRun.manifest.providerReportedCostUsd ?? 0);
     run.manifest.modelPreflightReportPath = path.relative(config.rootDir, preflightReportPath);
   }
   const failure = run.failures.find((item) => item.attempts > 0);
   if (failure) {
     throw new Error(
-      `${failure.message} Stopped without retry or paid-model fallback. Partial run: ${run.runDir}`,
+      `${failure.message} Stopped without retry or provider fallback. Partial run: ${run.runDir}`,
     );
   }
   return run;
@@ -1154,7 +1121,7 @@ function confidenceExamples(
       .map(({ result, actual }) => ({
         candidateId: result.candidateId,
         jobId: result.jobId,
-        layaScore: result.compositeScore,
+        deciderScore: result.compositeScore,
         labelScore: actual,
         absoluteDifference: Math.abs(result.compositeScore - actual),
       })),

@@ -1,5 +1,5 @@
 {
-  "name": "laya-resume-matcher",
+  "name": "resume-grader",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -12,11 +12,10 @@
     "dev": "tsx src/cli.ts",
     "build": "tsc -p tsconfig.build.json",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
-    "laya:smoke": "tsx src/cli.ts laya:smoke",
+    "scoring:smoke": "tsx src/cli.ts scoring:smoke",
     "data:role-radar": "tsx src/cli.ts data:role-radar",
     "data:ats": "tsx src/cli.ts data:ats",
     "data:kaggle": "tsx src/cli.ts data:kaggle",
-    "data:vanetik": "tsx src/cli.ts data:vanetik",
     "benchmark:gold": "tsx src/cli.ts benchmark:gold",
     "benchmark:vanetik": "tsx src/cli.ts benchmark:vanetik",
     "benchmark:pdf-sample": "tsx src/cli.ts benchmark:pdf-sample",
@@ -31,7 +30,9 @@
     "test:live": "LIVE_TESTS=1 vitest run tests/live",
     "typecheck": "tsc --noEmit",
     "lint": "biome check src tests",
-    "format": "biome format --write src tests"
+    "format": "biome format --write src tests",
+    "mac:build": "pnpm build && bash mac/build.sh",
+    "mac:test": "mkdir -p dist && swiftc -parse-as-library mac/Reading.swift mac/Review.swift mac/Keys.swift mac/Tests/Queue.swift -o dist/queue-checks && dist/queue-checks"
   },
   "dependencies": {
     "commander": "^15.0.0",
@@ -44,6 +45,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@types/node": "^26.6.2",
+    "esbuild": "0.28.2",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
     "vitest": "^5.0.1"

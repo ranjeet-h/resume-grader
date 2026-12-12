@@ -9,10 +9,6 @@ updates:
         dependency-type: production
       development-dependencies:
         dependency-type: development
-  - package-ecosystem: uv
-    directory: /python
-    schedule:
-      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:

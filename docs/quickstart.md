@@ -1,32 +1,28 @@
 ---
 layout: docs
 title: Quick start
-description: Run a local match with your own job description and PDF or plain-text resumes.
+description: Run an OpenRouter match with your own job description and PDF or plain-text resumes.
 permalink: /docs/quickstart/
 ---
 
 ## What this runs
 
-By default, the CLI evaluates each resume against one job using the pinned `convaiinnovations/laya:typed-decisions` checkpoint. You can select another local model through the [evaluator adapter interface](providers.md). TypeScript computes a weighted 0–100 rubric score from four typed dimensions and a must-have probability. The score is **not** a match probability. The built-in model runs locally; its first run downloads weights from Hugging Face.
+By default, the CLI evaluates each resume against one job using `perplexity/pplx-decider-v1.3:free` through OpenRouter's Decisions API (`POST /api/alpha/decisions`). It sends typed `score` and `noul` questions and does not use chat completions. TypeScript computes a weighted 0–100 rubric score from four typed dimensions and a must-have probability. The score is **not** a match probability. Set `OPENROUTER_API_KEY` in the runtime environment.
 
 This is an experimental research tool. Do not use its rankings to make or automate hiring decisions. See [privacy and safe use](privacy-and-safety.md) before supplying candidate data.
 
 ## Requirements
 
-- macOS on Apple Silicon is the fastest supported path; PyTorch MPS is selected when available.
-- Python 3.12, managed by [`uv`](https://docs.astral.sh/uv/).
 - Node.js 22 or newer and `pnpm` 10.
-- Several GB of free disk space for the Python environment and model cache. The checkpoint is downloaded on first inference.
-- On machines without Apple MPS, inference uses CPU and can be much slower.
+- An OpenRouter API key for default scoring. The selected model is listed as free, but availability and rate limits are controlled by the provider.
 
 From the repository root:
 
 ```bash
 pnpm install --frozen-lockfile
-uv sync --project python --locked
 ```
 
-The model is public. Hugging Face authentication is optional unless Hub rate limits require an account token. If needed, use `hf auth login` or set `HF_TOKEN` in a local, untracked `.env` file. Never commit that file.
+On macOS 14+ with Xcode Command Line Tools, run `pnpm mac:build` and open `dist/Resume Grader.app`. Save the Mac app’s key in Settings. The CLI uses a separate environment variable. Paste a job description and add PDF or TXT files. Inspect Preview → Grading text before grading. The Mac app can read scans with Apple Vision. The steps below cover the CLI.
 
 ## Prepare one job description
 
@@ -69,7 +65,7 @@ pnpm exec tsx src/cli.ts match \
   --resumes /absolute/path/to/resumes
 ```
 
-To select a reproducible sample first, add `--limit 10 --seed 42`. The full set is used when `--limit` is omitted. The result cache is enabled by default; add `--no-cache` to force local reevaluation on runs below 500 resumes. For 500 or more resumes, the CLI requires its ten uncached local preflight and blocks `--no-cache`; only after ten successful evaluations report complete token usage and zero provider-reported cost will the full local run proceed. There is no hosted inference provider or paid-model fallback.
+To select a reproducible sample first, add `--limit 10 --seed 42`. The full set is used when `--limit` is omitted. The result cache is enabled by default; add `--no-cache` to force reevaluation on runs below 500 resumes. For 500 or more resumes, the CLI checks ten evaluations, reusing cached results when available, and blocks `--no-cache`; the full run proceeds only after all ten report complete token usage and zero provider-reported cost. There is no provider fallback.
 
 ## Read the output
 
@@ -86,11 +82,8 @@ Exports include scores and anonymous IDs, not extracted resume text. A human mus
 ## Reproduce evaluation examples
 
 ```bash
-pnpm exec tsx src/cli.ts laya:smoke --count 10
+pnpm exec tsx src/cli.ts scoring:smoke --count 1
 pnpm exec tsx src/cli.ts benchmark:gold --limit 106 --seed 42
-git clone --depth 1 https://github.com/NataliaVanetik/vacancy-resume-matching-dataset.git data/raw/vanetik-vacancy-resume
-pnpm data:vanetik
-pnpm exec tsx src/cli.ts benchmark:vanetik
 ```
 
 See [benchmark methodology](benchmark-methodology.md) for dataset setup and how to interpret those results. Public dataset terms remain with their original sources; see [model and data licenses](model-and-data-licenses.md).

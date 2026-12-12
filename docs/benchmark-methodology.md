@@ -23,7 +23,7 @@ The composite is a deterministic rubric score, **not** a calibrated probability,
 
 The [Vanetik/Kogan dataset](https://github.com/NataliaVanetik/vacancy-resume-matching-dataset) contains 65 anonymized resumes, five software vacancies, and two human rankings for the first 30 resumes. Each annotator ranks vacancies for a resume. The target use case here is usually ranking resumes for one vacancy, so the label direction does not directly match the product task.
 
-The local run completed 150 resume-vacancy evaluations. Human-human pairwise agreement was 56.3%. Against mean human ranks, Laya reached 53.2% pairwise agreement and 0.078 mean Spearman correlation; BM25 reached 58.2% and 0.220. Laya had a better NDCG@5 in the run, so no single metric should be used to claim one method wins. In aggregate these results do not show a consistent Laya advantage. Repeated rank positions in two annotator-1 rows are retained as ties.
+The historical Laya run completed 150 resume-vacancy evaluations. Human-human pairwise agreement was 56.3%. Against mean human ranks, Laya reached 53.2% pairwise agreement and 0.078 mean Spearman correlation; BM25 reached 58.2% and 0.220. Laya had a better NDCG@5 in the run, so no single metric should be used to claim one method wins. In aggregate these results do not show a consistent Laya advantage. Repeated rank positions in two annotator-1 rows are retained as ties.
 
 The per-vacancy candidate lists are useful for examining score behavior, but the labels do not validate those lists as candidate rankings for a fixed job. The raw source declares GPL-3.0 and is not bundled in this repository.
 
@@ -37,10 +37,10 @@ This dataset may contain synthetic profiles and job records. It remains an evalu
 
 ## Kaggle PDF sample
 
-The ten-PDF diagnostic uses five Information Technology and five Accountant resume examples matched with one full-stack job fixture. All ten parsed and were scored in overlapping windows, but the resume categories are not fit labels and there are no human judgments for these pairs. The category score gap is not an accuracy measure.
+The ten-PDF diagnostic uses five Information Technology and five Accountant resume examples matched with one full-stack job fixture. The retired scorer processed all ten, but the resume categories are not fit labels and there are no human judgments for these pairs. The category score gap is not an accuracy measure.
 
 ## What would support a stronger claim
 
-For the intended task, collect at least 25 candidates for the same real or carefully designed job, have two reviewers rank all candidates independently, include strong, partial, and clear non-matches, reconcile rubric disagreements, and keep an untouched holdout job for evaluation. Compare Laya with BM25 and a human-only baseline. Measure pairwise ranking accuracy, top-k recall/precision, inter-reviewer agreement, score calibration, and subgroup errors. Document consent and retention for any real resumes.
+For the intended task, collect at least 25 candidates for the same real or carefully designed job, have two reviewers rank all candidates independently, include strong, partial, and clear non-matches, reconcile rubric disagreements, and keep an untouched holdout job for evaluation. Compare Decider with BM25 and a human-only baseline. Measure pairwise ranking accuracy, top-k recall/precision, inter-reviewer agreement, score calibration, and subgroup errors. Document consent and retention for any real resumes.
 
 Until this is done, use the software to explore and debug matching methods—not to make employment decisions or to scale model-based candidate screening.

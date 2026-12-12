@@ -37,7 +37,7 @@ function result(pair: ScoringInput): CandidateMatchResult {
 
 describe('cache and batch runner', () => {
   it('uses a content hash cache and restores the request-specific IDs', async () => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), 'laya-cache-'));
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'decider-cache-'));
     try {
       const cache = new EvaluationCache(directory, DEFAULT_MODEL_ID);
       await cache.set(input, result(input));
@@ -54,7 +54,7 @@ describe('cache and batch runner', () => {
   });
 
   it('runs through an injected evaluator and records provider usage without network access', async () => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), 'laya-batch-'));
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'decider-batch-'));
     try {
       let calls = 0;
       const pair = { job: input.job, candidate: input.candidate };
@@ -85,7 +85,7 @@ describe('cache and batch runner', () => {
   });
 
   it('stops scheduling new requests after a local-model rate limit', async () => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), 'laya-stop-'));
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'decider-stop-'));
     try {
       let calls = 0;
       const pairs = Array.from({ length: 3 }, (_, index) => ({
@@ -99,7 +99,7 @@ describe('cache and batch runner', () => {
         evaluator: {
           evaluate: async () => {
             calls += 1;
-            throw Object.assign(new Error('Local Laya evaluation failed'), {
+            throw Object.assign(new Error('Decider evaluation failed'), {
               statusCode: 429,
             });
           },

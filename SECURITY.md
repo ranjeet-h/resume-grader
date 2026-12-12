@@ -2,7 +2,7 @@
 
 ## Scope
 
-This is a local research CLI, not a hosted service. Security reports about code, dependency handling, model downloads, or accidental data disclosure are in scope. Reports must not include a resume, candidate identifier tied to a real person, API token, private job description, or generated cache/report archive.
+This is a research CLI, not a hosted service. Its default scorer sends contact-redacted resume text and job descriptions to OpenRouter. Security reports about code, dependency handling, model downloads, provider requests, or accidental data disclosure are in scope. Reports must not include a resume, candidate identifier tied to a real person, API token, private job description, or generated cache/report archive.
 
 ## Reporting a vulnerability
 
@@ -16,4 +16,4 @@ Only the latest default-branch version is supported. There are no published bina
 
 ## Data handling
 
-The CLI processes resume files locally and stores generated data under ignored local directories. This does not make the data encrypted or anonymized. Review [privacy and safe use](docs/privacy-and-safety.md) before using sensitive data.
+The CLI extracts and normalizes resume files locally, sends the normalized inputs to OpenRouter, and stores generated data under ignored local directories. This does not make the data encrypted or anonymized. Review [privacy and safe use](docs/privacy-and-safety.md) before using sensitive data.

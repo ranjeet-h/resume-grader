@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AppConfig, ensureOutputDirectories, loadConfig } from '../../src/config.js';
+import { OPENROUTER_MODEL_ID } from '../../src/scoring/rubric.js';
 
 const temporaryDirectories: string[] = [];
 
@@ -16,45 +17,24 @@ afterEach(async () => {
 });
 
 describe('evaluator configuration', () => {
-  it('uses the pinned Laya model by default', () => {
+  it('uses OpenRouter Decisions by default', () => {
     vi.stubEnv('SCORING_PROVIDER', '');
     vi.stubEnv('SCORING_ADAPTER_MODULE', '');
     vi.stubEnv('SCORING_MODEL_ID', '');
 
     const config = loadConfig('/tmp/resume-matcher-config');
 
-    expect(config.provider).toBe('laya-local');
-    expect(config.model).toContain('convaiinnovations/laya:typed-decisions@');
-    expect(config.cacheDir).toBe('/tmp/resume-matcher-config/cache/laya');
+    expect(config.provider).toBe('openrouter');
+    expect(config.model).toBe(OPENROUTER_MODEL_ID);
+    expect(config.cacheDir).toContain('/cache/providers/openrouter/');
   });
 
-  it('requires a module and stable model identity for an alternate provider', () => {
-    vi.stubEnv('SCORING_PROVIDER', 'mlx-local');
-    vi.stubEnv('SCORING_ADAPTER_MODULE', '');
-    vi.stubEnv('SCORING_MODEL_ID', 'publisher/model@revision');
-    expect(() => loadConfig('/tmp/resume-matcher-config')).toThrow(
-      'requires SCORING_ADAPTER_MODULE',
-    );
-
-    vi.stubEnv('SCORING_ADAPTER_MODULE', './adapters/mlx.mjs');
-    vi.stubEnv('SCORING_MODEL_ID', '');
-    expect(() => loadConfig('/tmp/resume-matcher-config')).toThrow(
-      'requires a stable SCORING_MODEL_ID',
-    );
-  });
-
-  it('isolates alternate model caches by provider and model identity', () => {
-    vi.stubEnv('SCORING_PROVIDER', 'mlx local');
-    vi.stubEnv('SCORING_ADAPTER_MODULE', './adapters/mlx.mjs');
-    vi.stubEnv('SCORING_MODEL_ID', 'publisher/model@revision-1');
-
-    const first = loadConfig('/tmp/resume-matcher-config');
-    vi.stubEnv('SCORING_MODEL_ID', 'publisher/model@revision-2');
-    const second = loadConfig('/tmp/resume-matcher-config');
-
-    expect(first.adapterModule).toBe('/tmp/resume-matcher-config/adapters/mlx.mjs');
-    expect(first.cacheDir).toContain('/cache/providers/mlx-local/');
-    expect(first.cacheDir).not.toBe(second.cacheDir);
+  it('rejects stale provider settings before any upload', () => {
+    vi.stubEnv('SCORING_PROVIDER', 'laya-local');
+    expect(() => loadConfig()).toThrow('Only OpenRouter');
+    vi.stubEnv('SCORING_PROVIDER', 'openrouter');
+    vi.stubEnv('SCORING_ADAPTER_MODULE', 'old-adapter.mjs');
+    expect(() => loadConfig()).toThrow('Only OpenRouter');
   });
 });
 
@@ -68,9 +48,9 @@ describe('local data directory permissions', () => {
       rawDir: path.join(rootDir, 'data', 'raw'),
       normalizedDir: path.join(rootDir, 'data', 'normalized'),
       outputDir: path.join(rootDir, 'output'),
-      cacheDir: path.join(rootDir, 'cache', 'laya'),
-      provider: 'laya-local',
-      model: 'local-model',
+      cacheDir: path.join(rootDir, 'cache', 'openrouter'),
+      provider: 'openrouter',
+      model: OPENROUTER_MODEL_ID,
     };
 
     await ensureOutputDirectories(config);

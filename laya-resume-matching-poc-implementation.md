@@ -1,10 +1,12 @@
+> Archived local-model experiment. The current [Resume Grader](README.md) sends grading inputs to OpenRouter. The setup below has been retired.
+
 # Laya Resume-to-Job Matching PoC
 
 ## Goal
 
 Build a reproducible local proof of concept that compares resumes with job descriptions using multiple job-related dimensions, captures model/runtime behavior, and measures quality against labeled examples. It must not send candidate text to an unapproved hosted inference service or treat model output as an employment decision.
 
-## Current implementation
+## Historical implementation
 
 - **Runtime:** TypeScript CLI, Python 3.12 managed by `uv`, local PyTorch MPS on Apple Silicon with CPU fallback.
 - **Model:** Hugging Face `convaiinnovations/laya:typed-decisions` (421M parameters, published 1,024-token context), pinned to commit `1c5edc17a7acd8701df6fc341c0d179f1c62c982`.

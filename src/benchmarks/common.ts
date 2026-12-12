@@ -193,7 +193,7 @@ export function confidenceAndDisagreements(
     .map(({ result, label, disagreement }) => ({
       candidateId: result.candidateId,
       jobId: result.jobId,
-      layaScore: result.compositeScore,
+      deciderScore: result.compositeScore,
       labelScore: label,
       absoluteDifference: disagreement,
     }));

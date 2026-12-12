@@ -1,17 +1,17 @@
 ---
 layout: docs
 title: Documentation
-description: Install the local matcher, prepare data, reproduce the benchmark, and understand its limits.
+description: Install the matcher, prepare data, reproduce the benchmark, and understand its limits.
 permalink: /docs/
 ---
 
-This repository is a local-first **research toolkit** for studying resume-to-job matching. It is not a hiring product or a validated employment decision system.
+This repository is a **research toolkit** for studying resume-to-job matching. It is not a hiring product or a validated employment decision system. Its default scorer sends contact-redacted inputs to OpenRouter.
 
-## Use the CLI
+## Use the Mac app or CLI
 
 - [Quick start](quickstart.md) — install the runtimes, prepare a job JSON file and local PDF/TXT resumes, run a dry run, then export a ranking.
-- [Privacy and safe use](privacy-and-safety.md) — learn what stays local, what gets written to disk, what redaction misses, and how to clear outputs.
-- [Provider architecture](providers.md) — select the built-in local model or add an MLX, ONNX Runtime, or other local evaluator adapter.
+- [Privacy and safe use](privacy-and-safety.md) — learn what is sent to OpenRouter, what is written to disk, what redaction misses, and how to clear outputs.
+- [Provider architecture](providers.md) — understand whole-document scoring and caching with OpenRouter.
 - [Publish the project site](site-publishing.md) — enable the GitHub Pages deployment after connecting the public repository.
 
 ## Evaluate the method

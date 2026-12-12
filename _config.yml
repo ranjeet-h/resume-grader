@@ -1,5 +1,5 @@
-title: Local Resume Matcher
-description: A local-first research toolkit for evaluating resume-to-job matching models.
+title: Resume Grader
+description: Compare resumes with job descriptions using OpenRouter Decisions.
 url: https://ranjeet-h.github.io
 baseurl: /resume-grader
 markdown: kramdown
@@ -19,7 +19,7 @@ exclude:
   - data/normalized
   - node_modules
   - output
-  - python/.venv
-  - python/__pycache__
+  - dist
+  - mac
   - tests
   - vendor

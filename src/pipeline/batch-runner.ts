@@ -107,7 +107,8 @@ export async function runBatch(input: BatchRunInput): Promise<BatchRunResult> {
               errorType: 'skipped',
               retryable: false,
               attempts: 0,
-              message: 'Not attempted because the local Laya run stopped after an earlier failure.',
+              message:
+                'Not attempted because the selected scoring run stopped after an earlier failure.',
             } satisfies PairFailure,
           } as const;
         }

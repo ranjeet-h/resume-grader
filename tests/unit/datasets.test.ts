@@ -10,7 +10,7 @@ import { loadRoleRadarDataset } from '../../src/datasets/role-radar.js';
 const temporaryDirectories: string[] = [];
 
 async function temporaryRoot(): Promise<string> {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'laya-data-'));
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'decider-data-'));
   temporaryDirectories.push(directory);
   return directory;
 }

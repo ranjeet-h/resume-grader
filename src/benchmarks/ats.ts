@@ -31,18 +31,18 @@ export function computeAtsMetrics(
     return [{ row, result }];
   });
   const actualScores = matched.map(({ row }) => row.atsScore);
-  const layaScores = matched.map(({ result }) => result.compositeScore);
+  const deciderScores = matched.map(({ result }) => result.compositeScore);
   const bm25Scores = matched.map(({ row }) => bm25Score(row.jobDescription, row.resumeText));
   const actualClasses = matched.map(({ row }) => classifyAtsScore(row.atsScore));
-  const layaClasses = matched.map(({ result }) => classifyAtsScore(result.compositeScore));
+  const deciderClasses = matched.map(({ result }) => classifyAtsScore(result.compositeScore));
   return {
     matchedPairCount: matched.length,
-    laya: {
-      meanAbsoluteError: mae(actualScores, layaScores),
-      rootMeanSquaredError: rmse(actualScores, layaScores),
-      pearson: pearsonCorrelation(actualScores, layaScores),
-      spearman: spearmanCorrelation(actualScores, layaScores),
-      classification: classificationMetrics(actualClasses, layaClasses, {
+    decider: {
+      meanAbsoluteError: mae(actualScores, deciderScores),
+      rootMeanSquaredError: rmse(actualScores, deciderScores),
+      pearson: pearsonCorrelation(actualScores, deciderScores),
+      spearman: spearmanCorrelation(actualScores, deciderScores),
+      classification: classificationMetrics(actualClasses, deciderClasses, {
         labels: ['No Fit', 'Potential Fit', 'Good Fit'],
       }),
     },

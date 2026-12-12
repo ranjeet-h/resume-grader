@@ -28,7 +28,7 @@ function results(costUsd = 0): CandidateMatchResult[] {
   }));
 }
 
-describe('zero-cost provider preflight', () => {
+describe('zero-cost model preflight', () => {
   it('records ten actual token usages and projects zero cost for 500 candidates', () => {
     const projection = projectModelPreflight(results(), 500);
     expect(projection.sampleCount).toBe(10);
@@ -40,12 +40,23 @@ describe('zero-cost provider preflight', () => {
   });
 
   it('fails closed on any nonzero cost', () => {
-    expect(() => projectModelPreflight(results(0.001), 500)).toThrow('reports nonzero local cost');
+    expect(() => projectModelPreflight(results(0.001), 500)).toThrow('reports nonzero cost');
+  });
+
+  it('accepts previously cached evaluations while still enforcing zero reported cost', () => {
+    const cached = results().map((result) => ({ ...result, cached: true }));
+    expect(projectModelPreflight(cached, 500).sampleCount).toBe(10);
+    expect(() =>
+      projectModelPreflight(
+        results(0.001).map((result) => ({ ...result, cached: true })),
+        500,
+      ),
+    ).toThrow('reports nonzero cost');
   });
 
   it('requires exactly ten successful evaluations', () => {
     expect(() => projectModelPreflight(results().slice(0, 9), 500)).toThrow(
-      'Expected 10 successful local-model evaluations',
+      'Expected 10 successful model evaluations',
     );
   });
 });

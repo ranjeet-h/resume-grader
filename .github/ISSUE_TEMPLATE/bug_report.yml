@@ -20,7 +20,7 @@ body:
     id: platform
     attributes:
       label: Runtime
-      description: OS, CPU/GPU device, Node, Python, pnpm, and uv versions.
+      description: OS, Node, and pnpm versions.
     validations:
       required: true
   - type: textarea

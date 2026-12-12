@@ -30,7 +30,7 @@ export function computeVanetikMetrics(
   const candidateResults = dataset.candidates.map((candidate) =>
     dataset.jobs.map((job) => resultMap.get(`${toJobId(job.id)}\0${toCandidateId(candidate.id)}`)),
   );
-  const layaScores = candidateResults.map((rows) =>
+  const deciderScores = candidateResults.map((rows) =>
     rows.map((result) => result?.compositeScore ?? Number.NaN),
   );
   const bm25Scores = dataset.candidates.map((candidate) => {
@@ -51,18 +51,18 @@ export function computeVanetikMetrics(
     dataset.annotations.map((annotation) => [annotation.candidateId, annotation]),
   );
   const annotator1 = evaluateAnnotator(
-    layaScores,
+    deciderScores,
     completeCandidates,
     annotationsByCandidate,
     'annotator1',
   );
   const annotator2 = evaluateAnnotator(
-    layaScores,
+    deciderScores,
     completeCandidates,
     annotationsByCandidate,
     'annotator2',
   );
-  const consensus = evaluateConsensus(layaScores, completeCandidates, annotationsByCandidate);
+  const consensus = evaluateConsensus(deciderScores, completeCandidates, annotationsByCandidate);
   const bm25VsAnnotator1 = evaluateAnnotator(
     bm25Scores,
     completeCandidates,
@@ -87,8 +87,8 @@ export function computeVanetikMetrics(
     completeResumesCompared: completeCandidates.length,
     vacancyCount: dataset.jobs.length,
     annotatorCount: 2,
-    modelScoreScale: 'Laya rubric score 0-100; not a calibrated probability',
-    layaCompositeScore: {
+    modelScoreScale: 'Decider rubric score 0-100; not a calibrated probability',
+    deciderCompositeScore: {
       count: scoreValues.length,
       mean: mean(scoreValues),
       min: scoreValues.length ? Math.min(...scoreValues) : null,
@@ -100,9 +100,9 @@ export function computeVanetikMetrics(
       interAnnotatorDecisivePairwiseAgreement: interAnnotator.decisiveAgreement,
       comparedResumeCount: completeCandidates.length,
     },
-    layaVsAnnotator1: annotator1,
-    layaVsAnnotator2: annotator2,
-    layaVsMeanAnnotatorRank: consensus,
+    deciderVsAnnotator1: annotator1,
+    deciderVsAnnotator2: annotator2,
+    deciderVsMeanAnnotatorRank: consensus,
     bm25VsAnnotator1,
     bm25VsAnnotator2,
     bm25VsMeanAnnotatorRank: bm25VsConsensus,
@@ -198,7 +198,7 @@ export function buildVanetikReportSections(
       (result) => result.compositeScore,
     ).slice(0, 10);
     return `### ${job.title}\n\n${markdownTable(
-      ['Rank', 'Resume ID', 'Laya score'],
+      ['Rank', 'Resume ID', 'Decider score'],
       top.map((result, index) => [
         String(index + 1),
         result.candidateId.replace(/^vanetik-/, ''),
@@ -211,12 +211,12 @@ export function buildVanetikReportSections(
     {
       heading: 'Model best-vacancy choice per resume',
       content: markdownTable(
-        ['Resume', 'Human top vacancy (either annotator)', 'Laya top vacancy', 'Laya score'],
+        ['Resume', 'Human top vacancy (either annotator)', 'Decider top vacancy', 'Decider score'],
         resumeRows,
       ),
     },
     {
-      heading: 'Top 10 resumes per vacancy by Laya score',
+      heading: 'Top 10 resumes per vacancy by Decider score',
       content: `${scoreRows.join('\n\n')}\n\nThese candidate lists are model rankings. The human annotations rank vacancies within each resume, so they do not directly validate a human candidate ranking for each vacancy.`,
     },
   ];
@@ -228,12 +228,12 @@ export function vanetikRankingsCsv(rows: readonly VanetikRankingRow[]): string {
     'vacancy_title',
     'model_rank_for_vacancy',
     'resume_id',
-    'laya_composite_score_0_100',
-    'laya_skills_score_0_100',
-    'laya_experience_score_0_100',
-    'laya_seniority_score_0_100',
-    'laya_domain_score_0_100',
-    'laya_must_have_probability',
+    'decider_composite_score_0_100',
+    'decider_skills_score_0_100',
+    'decider_experience_score_0_100',
+    'decider_seniority_score_0_100',
+    'decider_domain_score_0_100',
+    'decider_must_have_probability',
     'annotator_1_vacancy_rank',
     'annotator_2_vacancy_rank',
     'mean_vacancy_rank_within_resume',
